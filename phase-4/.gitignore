@@ -1,0 +1,279 @@
+# Dependencies
+node_modules/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+env/
+venv/
+ENV/
+.venv/
+env.bak/
+venv.bak/
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+.env.production
+.env.staging
+.env.development
+.env.test
+.env.example
+
+# Testing
+coverage/
+.coverage
+htmlcov/
+.pytest_cache/
+.nyc_output/
+coverage-final.json
+junit.xml
+
+# Local development
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Backend specific
+todo_app.db
+server_output.log
+*.log
+logs/
+logs/*.log
+.sass-cache/
+*.rdb
+celerybeat-schedule
+celerybeat.pid
+
+# Alembic migrations
+alembic/versions/*.py
+
+# Frontend specific
+.next/
+out/
+build/
+dist/
+dist-*/
+tmp/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+*.tsbuildinfo
+.next/**/*
+!.next/static
+!.next/static/css
+!.next/static/media
+!.next/static/chunks
+!.next/static/runtime
+
+# Environment variables
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+.env.staging.local
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+VolumeIcon.icns
+
+# Editor related
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+*.log
+
+# Database
+*.sqlite
+*.sqlite3
+.dynamodb/
+
+# Secrets
+secrets/
+*.key
+*.pem
+*.crt
+*.cert
+*.secret
+credentials.json
+private.pem
+public.pem
+tokens/
+passwords/
+auth.json
+
+# Build outputs
+*.bundle.js
+*.chunk.js
+static/css/*.css
+static/js/*.js
+assets/css/*.css
+assets/js/*.js
+
+# CI/CD
+.github/
+.circleci/
+.travis.yml
+Jenkinsfile
+.gitlab-ci.yml
+
+# Docker
+.dockerignore
+docker-compose*.yml
+
+# Temporary files
+*.tmp
+*.temp
+tmp/
+*.bak
+
+# Python virtual environments and caches
+*.egg-info/
+.eggs/
+.ipython/
+.ipynb_checkpoints/
+.pytest_cache/
+.hypothesis/
+.cache
+nosetests.xml
+coverage.xml
+*,cover
+
+# Runtime data
+pids/
+*.pid
+*.seed
+*.pid.lock
+
+# Coverage directory used by tools like istanbul
+lib-cov/
+lcov.info
+
+# Documentation
+docs/_build/
+
+# System files
+.directory
+.kde
+.metadata
+.PlaceHolder
+.nfs*
+
+# Windows
+[C-c]ache/
+[T-t]humbs.db
+ehthumbs.db
+[S-s]esktop.ini
+
+# Linux
+.directory
+.kde
+.metadata
+.PlaceHolder
+.nfs*
+
+# Python specific
+*.py[cod]
+*$py.class
+*$pyc
+*$pyo
+.Python
+.pytest_cache/
+.hypothesis/
+
+# Local backups
+*~
+*.bak
+*.backup
+
+# Local configuration
+config/
+private/
+keys/
+secret/
+
+# Compiled files
+*.class
+*.o
+*.so
+*.dylib
+
+# Editor backup files
+*~
+.*.swp
+.*.swo
+*.bak
+*.backup
+
+# Lock files
+package-lock.json
+yarn.lock
+
+# IDE specific
+.idea/workspace.xml
+*.sublime-project
+*.sublime-workspace
+
+# Python coverage
+.coverage.*
+
+# Mac
+.CFUserTextEncoding
+
+# Windows
+$RECYCLE.BIN/
+*.cab
+*.msi
+*.msix
+*.msm
+*.msp
+
+# Linux
+lost+found/
+
+# Backend specific additions
+backend/__pycache__/
+backend/.env
+backend/todo_app.db
+backend/*.db
+
+# Frontend specific additions
+frontend/.env.local
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+
+# History and temp files
+history/
+*.tmp
+*.temp
+
+# Compiled Python
+*.pyc
+__pycache__/
+*.pyo
+*.pyd
+.Python
+*$py.class
+
+# Local development settings
+settings_local.py
+local_settings.py
+
+# Sensitive files
+*.private
+*.secret
