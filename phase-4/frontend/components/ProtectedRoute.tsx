@@ -1,36 +1,33 @@
-import React, { ReactNode } from 'react';
-import { useAuth } from '../context/auth-context';
+import React from 'react';
 import { useRouter } from 'next/router';
-import { useEffect } from 'react';
+import { useAuth } from '../context/auth-context';
 
 interface ProtectedRouteProps {
-  children: ReactNode;
+  children: React.ReactNode;
 }
 
 const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
-  const { state } = useAuth();
   const router = useRouter();
+  const { state } = useAuth();
 
-  useEffect(() => {
-    if (!state.isAuthenticated && !state.isLoading) {
+  React.useEffect(() => {
+    if (!state.isAuthenticated) {
       router.push('/login');
     }
-  }, [state.isAuthenticated, state.isLoading, router]);
+  }, [state.isAuthenticated, router]);
 
-  // Show loading state while checking authentication
-  if (state.isLoading) {
+  if (!state.isAuthenticated) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
-          <p className="mt-4 text-gray-600">Loading...</p>
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto"></div>
+          <p className="mt-4 text-gray-600">Redirecting to login...</p>
         </div>
       </div>
     );
   }
 
-  // If authenticated, render children; otherwise, don't render anything while redirecting
-  return state.isAuthenticated ? <>{children}</> : null;
+  return <>{children}</>;
 };
 
 export default ProtectedRoute;

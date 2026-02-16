@@ -85,7 +85,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       // Use setTimeout to ensure state update happens before continuing
       setTimeout(() => {
         try {
-          localStorage.setItem('auth_token', token);
+          localStorage.setItem('token', token);  // Changed from 'auth_token' to 'token'
           localStorage.setItem('user', JSON.stringify(user));
           resolve();
         } catch (error) {
@@ -99,7 +99,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   };
 
   const logout = () => {
-    localStorage.removeItem('auth_token');
+    localStorage.removeItem('token');
     localStorage.removeItem('user');
 
     dispatch({
@@ -118,7 +118,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       // Use setTimeout to ensure state update happens before continuing
       setTimeout(() => {
         try {
-          localStorage.setItem('auth_token', token);
+          localStorage.setItem('token', token);  // Changed from 'auth_token' to 'token'
           localStorage.setItem('user', JSON.stringify(user));
           resolve();
         } catch (error) {
@@ -133,7 +133,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
   // Restore session on initial load
   React.useEffect(() => {
-    const token = localStorage.getItem('auth_token');
+    const token = localStorage.getItem('token');
     const userStr = localStorage.getItem('user');
 
     if (token && userStr) {

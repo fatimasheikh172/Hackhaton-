@@ -1,146 +1,202 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Task } from '../types/task';
-import TaskItem from './task/TaskItem';
-import { getTasks, deleteTask } from '../lib/api-client';
-import { FileText, Filter, Trash2, LayoutGrid } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import {
+  CheckSquare,
+  Square,
+  MoreVertical,
+  Calendar,
+  Flag,
+  Tag,
+  Edit,
+  Save,
+  X,
+  Trash2
+} from 'lucide-react';
 
 interface TaskListProps {
-  initialTasks?: Task[];
-  onTasksUpdate?: (tasks: Task[]) => void;
+  tasks: Task[];
+  onToggleTask: (id: string) => void;
+  onUpdateTask?: (id: string, updatedTask: Partial<Task>) => void;
+  onDeleteTask?: (id: string) => void;
 }
 
-const TaskList: React.FC<TaskListProps> = ({ initialTasks, onTasksUpdate }) => {
-  const [tasks, setTasks] = useState<Task[]>(initialTasks || []);
-  const [loading, setLoading] = useState(initialTasks === undefined);
-  const [error, setError] = useState<string | null>(null);
-  const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'completed'>('all');
+const TaskList: React.FC<TaskListProps> = ({
+  tasks,
+  onToggleTask,
+  onUpdateTask,
+  onDeleteTask
+}) => {
+  const [editingTaskId, setEditingTaskId] = useState<string | null>(null);
+  const [editedTask, setEditedTask] = useState<Partial<Task>>({});
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (initialTasks === undefined) {
-      const fetchTasks = async () => {
-        try {
-          const data = await getTasks();
-          setTasks(data.tasks);
-          onTasksUpdate?.(data.tasks);
-          setLoading(false);
-        } catch (err) {
-          setError('Failed to load tasks');
-          setLoading(false);
-        }
-      };
-      fetchTasks();
-    }
-  }, [initialTasks, onTasksUpdate]);
-
-  useEffect(() => {
-    if (initialTasks) setTasks(initialTasks);
-  }, [initialTasks]);
-
-  const filteredTasks = tasks.filter(task => {
-    if (statusFilter === 'pending') return task.status === 'pending';
-    if (statusFilter === 'completed') return task.status === 'completed';
-    return true;
-  });
-
-  const deleteAllCompletedTasks = async () => {
-    if (!window.confirm('Clear all completed tasks?')) return;
-    try {
-      const completedTasks = tasks.filter(task => task.status === 'completed');
-      for (const task of completedTasks) {
-        await deleteTask(task.id);
-      }
-      const updatedTasks = tasks.filter(task => task.status !== 'completed');
-      setTasks(updatedTasks);
-      onTasksUpdate?.(updatedTasks);
-    } catch (error) {
-      console.error('Error deleting completed tasks:', error);
-    }
+  const handleEditClick = (task: Task) => {
+    setEditingTaskId(task.id);
+    setEditedTask({
+      title: task.title,
+      description: task.description,
+      priority: task.priority,
+      due_date: task.due_date
+    });
   };
 
-  if (loading) {
-    return (
-      <div className="space-y-4">
-        {[1, 2, 3].map((i) => (
-          <div key={i} className="bg-white/[0.02] border border-white/5 rounded-[1.5rem] p-6 animate-pulse">
-            <div className="flex items-center gap-4">
-              <div className="h-6 w-6 bg-white/5 rounded-lg"></div>
-              <div className="flex-1 space-y-3">
-                <div className="h-4 bg-white/10 rounded-full w-1/3"></div>
-                <div className="h-3 bg-white/5 rounded-full w-1/2"></div>
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
-    );
-  }
+  const handleSaveClick = (taskId: string) => {
+    onUpdateTask?.(taskId, editedTask);
+    setEditingTaskId(null);
+    setEditedTask({});
+  };
 
   return (
-    <div className="space-y-6">
-      {/* --- PREMIUM FILTER CONTROLS --- */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white/[0.02] p-2 rounded-[2rem] border border-white/5">
-        <div className="flex p-1 bg-black/20 rounded-[1.5rem] gap-1">
-          {(['all', 'pending', 'completed'] as const).map((filter) => (
-            <button
-              key={filter}
-              onClick={() => setStatusFilter(filter)}
-              className={`px-6 py-2 text-[10px] font-black uppercase tracking-widest rounded-full transition-all ${
-                statusFilter === filter
-                  ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-500/20'
-                  : 'text-gray-500 hover:text-gray-300 hover:bg-white/5'
-              }`}
-            >
-              {filter}
-            </button>
-          ))}
-        </div>
+    <div className="divide-y divide-white/10">
+      {tasks.map(task => (
+        <div
+          key={task.id}
+          className="p-4 hover:bg-white/5 transition-colors"
+        >
+          {confirmDeleteId === task.id ? (
+            <div className="bg-red-500/10 border border-red-500/20 p-4 rounded-xl flex justify-between">
+              <div>
+                <p className="text-white font-semibold">
+                  Delete "{task.title}"?
+                </p>
+                <p className="text-sm text-red-300">
+                  This action cannot be undone
+                </p>
+              </div>
+              <div className="flex gap-2">
+                <button
+                  onClick={() => onDeleteTask?.(task.id)}
+                  className="px-3 py-1 bg-red-600 text-white rounded"
+                >
+                  Delete
+                </button>
+                <button
+                  onClick={() => setConfirmDeleteId(null)}
+                  className="px-3 py-1 bg-white/10 text-white rounded"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          ) : editingTaskId === task.id ? (
+            <div className="space-y-3">
+              <input
+                value={editedTask.title || ''}
+                onChange={e => setEditedTask({ ...editedTask, title: e.target.value })}
+                className="w-full bg-transparent border-b border-white/30 text-white outline-none"
+              />
 
-        <div className="flex items-center gap-4 px-4">
-          <span className="text-[10px] font-black uppercase tracking-[0.15em] text-gray-500">
-            Showing <span className="text-indigo-400">{filteredTasks.length}</span> / {tasks.length}
-          </span>
-          
-          {statusFilter === 'completed' && tasks.some(t => t.status === 'completed') && (
-            <button
-              onClick={deleteAllCompletedTasks}
-              className="flex items-center gap-2 px-4 py-2 bg-red-500/10 hover:bg-red-500 text-red-500 hover:text-white rounded-xl text-[10px] font-black uppercase tracking-widest transition-all"
-            >
-              <Trash2 size={12} /> Clear Done
-            </button>
+              <textarea
+                value={editedTask.description || ''}
+                onChange={e =>
+                  setEditedTask({ ...editedTask, description: e.target.value })
+                }
+                className="w-full bg-transparent border-b border-white/30 text-white outline-none"
+              />
+
+              <div className="flex gap-3">
+                <select
+                  value={editedTask.priority}
+                  onChange={e =>
+                    setEditedTask({
+                      ...editedTask,
+                      priority: e.target.value as any
+                    })
+                  }
+                  className="bg-black/30 text-white border border-white/20 rounded px-2 py-1"
+                >
+                  <option value="low">Low</option>
+                  <option value="medium">Medium</option>
+                  <option value="high">High</option>
+                </select>
+
+                <input
+                  type="date"
+                  value={editedTask.due_date || ''}
+                  onChange={e =>
+                    setEditedTask({ ...editedTask, due_date: e.target.value })
+                  }
+                  className="bg-black/30 text-white border border-white/20 rounded px-2 py-1"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2">
+                <button
+                  onClick={() => setEditingTaskId(null)}
+                  className="flex items-center gap-1 text-gray-300"
+                >
+                  <X size={16} /> Cancel
+                </button>
+                <button
+                  onClick={() => handleSaveClick(task.id)}
+                  className="flex items-center gap-1 bg-indigo-600 px-3 py-1 rounded text-white"
+                >
+                  <Save size={16} /> Save
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="flex gap-4">
+              <button onClick={() => onToggleTask(task.id)}>
+                {task.status === 'completed' ? (
+                  <CheckSquare className="text-green-400" />
+                ) : (
+                  <Square className="text-white/50" />
+                )}
+              </button>
+
+              <div className="flex-1">
+                <div className="flex justify-between items-center">
+                  <h3
+                    className={`font-semibold ${
+                      task.status === 'completed'
+                        ? 'line-through text-white/40'
+                        : 'text-white'
+                    }`}
+                  >
+                    {task.title}
+                  </h3>
+
+                  <div className="flex gap-2">
+                    <button
+                      onClick={() => handleEditClick(task)}
+                      className="text-white/60 hover:text-indigo-400"
+                    >
+                      <Edit size={16} />
+                    </button>
+                    <button
+                      onClick={() => setConfirmDeleteId(task.id)}
+                      className="text-white/60 hover:text-red-400"
+                    >
+                      <Trash2 size={16} />
+                    </button>
+                  </div>
+                </div>
+
+                <p className="text-sm text-white/70 mt-1">
+                  {task.description}
+                </p>
+
+                <div className="flex items-center gap-4 mt-3 text-sm text-white/60">
+                  <div className="flex items-center gap-1">
+                    <Calendar size={14} />
+                    {task.due_date || 'No date'}
+                  </div>
+
+                  {task.tags?.map((tag: string | number | bigint | boolean | React.ReactElement<any, string | React.JSXElementConstructor<any>> | Iterable<React.ReactNode> | React.ReactPortal | Promise<React.AwaitedReactNode> | null | undefined, i: React.Key | null | undefined) => (
+                    <span
+                      key={i}
+                      className="px-2 py-0.5 bg-indigo-500/20 text-indigo-300 rounded-full text-xs"
+                    >
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
           )}
         </div>
-      </div>
-
-      {/* --- TASK LIST RENDER --- */}
-      {filteredTasks.length === 0 ? (
-        <motion.div 
-          initial={{ opacity: 0 }} animate={{ opacity: 1 }}
-          className="text-center py-20 bg-white/[0.01] border border-dashed border-white/10 rounded-[3rem]"
-        >
-          <div className="w-16 h-16 bg-white/5 rounded-3xl flex items-center justify-center mx-auto mb-4 border border-white/5">
-            <LayoutGrid className="text-gray-600" size={32} />
-          </div>
-          <h3 className="text-xl font-bold text-white mb-1">
-            {statusFilter === 'completed' ? 'Nothing finished yet' : 'Your list is empty'}
-          </h3>
-          <p className="text-sm text-gray-500 max-w-[250px] mx-auto">
-            {statusFilter === 'all' ? 'Time to add some goals and crush them!' : 'Keep going, you’re doing great!'}
-          </p>
-        </motion.div>
-      ) : (
-        <ul className="grid grid-cols-1 gap-4">
-          <AnimatePresence mode="popLayout">
-            {filteredTasks.map((task, index) => (
-              <TaskItem key={task.id} task={task} onUpdate={(updateFn) => {
-            const updatedTasks = updateFn(tasks);
-            setTasks(updatedTasks);
-            onTasksUpdate?.(updatedTasks);
-          }} />
-            ))}
-          </AnimatePresence>
-        </ul>
-      )}
+      ))}
     </div>
   );
 };

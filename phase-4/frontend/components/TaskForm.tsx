@@ -1,149 +1,154 @@
 import React, { useState } from 'react';
-import * as z from 'zod';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Plus, Loader2, AlertCircle, AlignLeft } from 'lucide-react';
-import { Task } from '../types/task';
-import { createTask } from '../lib/api-client';
-
-// Validation Schema
-const taskSchema = z.object({
-  title: z.string().min(1, 'Title is required').max(100),
-  description: z.string().optional(),
-  priority: z.enum(['low', 'medium', 'high']),
-  due_date: z.string().optional(),
-});
-
-type TaskFormData = z.infer<typeof taskSchema>;
+import { Plus, X } from 'lucide-react';
 
 interface TaskFormProps {
-  onTaskCreated?: (task: Task) => void;
+  onTaskCreated: (task: any) => void;
 }
 
 const TaskForm: React.FC<TaskFormProps> = ({ onTaskCreated }) => {
-  const {
-    register,
-    handleSubmit,
-    reset,
-    formState: { errors, isSubmitting },
-  } = useForm<TaskFormData>({
-    resolver: zodResolver(taskSchema),
-    defaultValues: { priority: 'medium' }
-  });
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const [priority, setPriority] = useState<'low' | 'medium' | 'high'>('medium');
+  const [dueDate, setDueDate] = useState('');
+  const [tags, setTags] = useState<string[]>([]);
+  const [newTag, setNewTag] = useState('');
 
-  const [serverError, setServerError] = useState<string | null>(null);
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (!title.trim()) return;
+    
+    const task = {
+      id: Date.now(),
+      title: title.trim(),
+      description: description.trim(),
+      priority,
+      due_date: dueDate,
+      tags,
+      status: 'pending'
+    };
+    
+    onTaskCreated(task);
+    
+    // Reset form
+    setTitle('');
+    setDescription('');
+    setPriority('medium');
+    setDueDate('');
+    setTags([]);
+    setNewTag('');
+  };
 
-  const onSubmit = async (data: TaskFormData) => {
-    setServerError(null);
-    try {
-      const newTask = await createTask({
-        ...data,
-        description: data.description || null,
-        status: 'pending',
-        due_date: data.due_date ? new Date(data.due_date).toISOString() : null,
-      });
-
-      reset();
-      onTaskCreated?.(newTask);
-    } catch (err) {
-      setServerError('System was unable to save your task.');
+  const addTag = () => {
+    if (newTag.trim() && !tags.includes(newTag.trim())) {
+      setTags([...tags, newTag.trim()]);
+      setNewTag('');
     }
   };
 
+  const removeTag = (tagToRemove: string) => {
+    setTags(tags.filter(tag => tag !== tagToRemove));
+  };
+
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="p-6 bg-white border border-gray-200 rounded-2xl shadow-xl"
-    >
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-        {/* Title Input */}
-        <div className="relative">
+    <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-6">
+      <h2 className="text-lg font-bold mb-4">Add New Task</h2>
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">Title</label>
           <input
-            {...register('title')}
-            placeholder="What's your next big goal?"
-            // Added text-black and focus:text-black
-            className={`w-full bg-transparent border-b-2 py-2 text-lg font-medium outline-none transition-all text-black placeholder:text-gray-400
-              ${errors.title ? 'border-red-400' : 'border-gray-200 focus:border-indigo-500'}`}
+            type="text"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="What needs to be done?"
+            className="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            required
           />
-          {errors.title && (
-            <span className="text-xs text-red-500 mt-1 flex items-center gap-1">
-              <AlertCircle size={12} /> {errors.title.message}
-            </span>
-          )}
         </div>
-
-        {/* Description */}
-        <div className="flex gap-2 items-start">
-          <AlignLeft className="mt-2 text-gray-400" size={18} />
+        
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
           <textarea
-            {...register('description')}
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            placeholder="Add details..."
             rows={2}
-            placeholder="Add some details..."
-            // Added text-black
-            className="w-full bg-gray-50 rounded-xl p-3 text-sm text-black outline-none focus:ring-2 ring-indigo-500/20 resize-none placeholder:text-gray-400"
+            className="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
           />
         </div>
-
-        {/* Grid Controls */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="space-y-1">
-            <label className="text-[10px] uppercase tracking-wider font-bold text-gray-500 ml-1">Priority</label>
+        
+        <div className="grid grid-cols-2 gap-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Priority</label>
             <select
-              {...register('priority')}
-              // Added text-black
-              className="w-full bg-gray-50 rounded-lg p-2 text-sm text-black border border-gray-100 outline-none focus:ring-2 ring-indigo-500/20 appearance-none"
+              value={priority}
+              onChange={(e) => setPriority(e.target.value as 'low' | 'medium' | 'high')}
+              className="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
             >
-              <option value="low">🟢 Low</option>
-              <option value="medium">🟡 Medium</option>
-              <option value="high">🔴 High</option>
+              <option value="low">Low</option>
+              <option value="medium">Medium</option>
+              <option value="high">High</option>
             </select>
           </div>
-
-          <div className="space-y-1">
-            <label className="text-[10px] uppercase tracking-wider font-bold text-gray-500 ml-1">Due Date</label>
-            <div className="relative">
-              <input
-                type="date"
-                {...register('due_date')}
-                // Added text-black
-                className="w-full bg-gray-50 rounded-lg p-2 text-sm text-black border border-gray-100 outline-none focus:ring-2 ring-indigo-500/20"
-              />
-            </div>
+          
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Due Date</label>
+            <input
+              type="date"
+              value={dueDate}
+              onChange={(e) => setDueDate(e.target.value)}
+              className="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            />
           </div>
         </div>
-
-        {/* Error Handling */}
-        <AnimatePresence>
-          {serverError && (
-            <motion.div 
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: 'auto', opacity: 1 }}
-              className="bg-red-50 text-red-600 p-3 rounded-lg text-xs flex items-center gap-2 border border-red-100"
+        
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">Tags</label>
+          <div className="flex">
+            <input
+              type="text"
+              value={newTag}
+              onChange={(e) => setNewTag(e.target.value)}
+              placeholder="Add a tag..."
+              className="flex-1 p-3 border border-gray-300 rounded-l-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), addTag())}
+            />
+            <button
+              type="button"
+              onClick={addTag}
+              className="px-4 bg-gray-200 text-gray-700 rounded-r-lg hover:bg-gray-300 transition-colors"
             >
-              <AlertCircle size={14} /> {serverError}
-            </motion.div>
+              Add
+            </button>
+          </div>
+          
+          {tags.length > 0 && (
+            <div className="mt-2 flex flex-wrap gap-2">
+              {tags.map((tag, index) => (
+                <div key={index} className="flex items-center bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm">
+                  {tag}
+                  <button
+                    type="button"
+                    onClick={() => removeTag(tag)}
+                    className="ml-1 text-blue-600 hover:text-blue-800"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </div>
+              ))}
+            </div>
           )}
-        </AnimatePresence>
-
-        {/* Action Button */}
-        <motion.button
-          whileHover={{ scale: 1.01 }}
-          whileTap={{ scale: 0.98 }}
-          disabled={isSubmitting}
+        </div>
+        
+        <button
           type="submit"
-          className="w-full bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white py-3 rounded-xl font-semibold shadow-lg shadow-indigo-500/25 flex items-center justify-center gap-2 disabled:opacity-70 transition-all"
+          className="w-full py-3 bg-gradient-to-r from-blue-500 to-purple-600 text-white font-medium rounded-lg hover:shadow-lg transition-all flex items-center justify-center"
         >
-          {isSubmitting ? (
-            <Loader2 className="animate-spin" size={20} />
-          ) : (
-            <Plus size={20} />
-          )}
-          {isSubmitting ? 'Syncing...' : 'Add Task'}
-        </motion.button>
+          <Plus className="w-4 h-4 mr-2" />
+          Add Task
+        </button>
       </form>
-    </motion.div>
+    </div>
   );
 };
 

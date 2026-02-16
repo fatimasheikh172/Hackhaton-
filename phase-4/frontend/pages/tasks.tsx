@@ -1,197 +1,330 @@
 import React, { useState, useEffect } from 'react';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
-import { useAuth } from '../context/auth-context';
 import ProtectedRoute from '../components/ProtectedRoute';
-import TaskList from '../components/TaskList';
-import TaskForm from '../components/TaskForm';
 import ChatWindow from '../components/ChatWindow';
+import TaskList from '../components/TaskList';
 import { Task } from '../types/task';
-import { getTasks } from '../lib/api-client';
-import { Inbox, Calendar, Archive, Filter, Plus, Menu, X, LogOut, User, Search, Hash } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import {
+  Menu,
+  Plus,
+  Bell,
+  User,
+  CheckSquare,
+  Clock,
+  Flag,
+  LogOut
+} from 'lucide-react';
+import { motion } from 'framer-motion';
 
 const TasksPage = () => {
   const router = useRouter();
-  const { state, logout } = useAuth();
-  const [tasks, setTasks] = useState<Task[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<'inbox' | 'today' | 'completed'>('inbox');
-  const [sidebarOpen, setSidebarOpen] = useState(false);
 
-  const fetchTasks = async () => {
-    try {
-      const data = await getTasks();
-      setTasks(data.tasks);
-    } catch (err) {
-      console.error('Failed to load tasks:', err);
-    } finally {
-      setLoading(false);
+  /* ================= STATE ================= */
+  const [mobileTab, setMobileTab] = useState<'tasks' | 'chat'>('tasks');
+
+  const [tasks, setTasks] = useState<Task[]>(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem('tasks');
+      if (saved) return JSON.parse(saved);
     }
+    return [];
+  });
+
+  const [newTask, setNewTask] = useState({
+    title: '',
+    description: '',
+    priority: 'medium' as 'low' | 'medium' | 'high',
+    due_date: '',
+    tags: [] as string[]
+  });
+
+  /* ================= EFFECT ================= */
+  useEffect(() => {
+    localStorage.setItem('tasks', JSON.stringify(tasks));
+  }, [tasks]);
+
+  /* ================= FUNCTIONS ================= */
+  const addTask = () => {
+    if (!newTask.title.trim()) return;
+
+    const task: Task = {
+      id: Date.now().toString(),
+      title: newTask.title,
+      description: newTask.description,
+      status: 'pending',
+      priority: newTask.priority,
+      due_date: newTask.due_date || null,
+      tags: newTask.tags,
+      user_id: '',
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString()
+    };
+
+    setTasks(prev => [task, ...prev]);
+    setNewTask({ 
+      title: '', 
+      description: '', 
+      priority: 'medium',
+      due_date: '',
+      tags: []
+    });
   };
 
-  useEffect(() => {
-    fetchTasks();
-  }, []);
+  const toggleTask = (id: string) => {
+    setTasks(prev =>
+      prev.map(t =>
+        t.id === id
+          ? { ...t, status: t.status === 'completed' ? 'pending' : 'completed' }
+          : t
+      )
+    );
+  };
 
-  const handleTaskCreated = (newTask: Task) => setTasks(prev => [newTask, ...prev]);
-  const handleTasksUpdate = (updatedTasks: Task[]) => setTasks(updatedTasks);
-  const handleLogout = () => { logout(); router.push('/'); };
+  const deleteTask = (id: string) => {
+    setTasks(prev => prev.filter(t => t.id !== id));
+  };
 
-  const completedTasks = tasks.filter(task => task.status === 'completed').length;
-  const totalTasks = tasks.length;
-  const progressPercentage = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
+  const handleLogout = () => {
+    if (!confirm('Are you sure you want to logout?')) return;
+    // Preserve tasks when logging out by only removing auth-related items
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    router.push('/');
+  };
 
-  const filteredTasks = tasks.filter(task => {
-    const today = new Date().toDateString();
-    const taskDate = new Date(task.due_date || Date.now()).toDateString();
-    if (activeTab === 'today') return taskDate === today;
-    if (activeTab === 'completed') return task.status === 'completed';
-    return true;
-  });
+  const stats = {
+    total: tasks.length,
+    pending: tasks.filter(t => t.status === 'pending').length,
+    completed: tasks.filter(t => t.status === 'completed').length,
+    high: tasks.filter(t => t.priority === 'high' && t.status === 'pending').length
+  };
 
   return (
     <ProtectedRoute>
-      <div className="min-h-screen bg-[#faf8f8] flex flex-col md:flex-row text-white selection:bg-indigo-500/30 overflow-x-hidden font-sans">
-        <Head>
-          <title>Command Center | Productivity App</title>
-        </Head>
+      <Head>
+        <title>TaskFlow Dashboard</title>
+      </Head>
 
-        {/* --- SIDEBAR --- */}
-        <aside className={`fixed inset-y-0 left-0 z-50 w-72 bg-white border-r border-gray-200 transform ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'} md:relative md:translate-x-0 transition-transform duration-300 ease-in-out`}>
-          <div className="h-full flex flex-col p-6">
-            <div className="flex items-center gap-3 mb-10 px-2">
-              <div className="w-10 h-10 bg-indigo-600 rounded-xl flex items-center justify-center shadow-lg shadow-indigo-200">
-                <CheckCircleIcon className="text-white h-6 w-6" />
-              </div>
-              <span className="text-xl font-black tracking-tight">FocusFlow</span>
-            </div>
+      <div className="min-h-screen bg-[#0B0B10] text-white">
 
-            <nav className="flex-1 space-y-1">
-              <SidebarLink icon={Inbox} label="Inbox" active={activeTab === 'inbox'} onClick={() => setActiveTab('inbox')} count={totalTasks} />
-              <SidebarLink icon={Calendar} label="Today" active={activeTab === 'today'} onClick={() => setActiveTab('today')} />
-              <SidebarLink icon={Archive} label="Completed" active={activeTab === 'completed'} onClick={() => setActiveTab('completed')} />
-              
-              <div className="pt-8 pb-4 text-[11px] font-bold text-gray-400 uppercase tracking-widest px-4">Workspace</div>
-              <SidebarLink icon={Hash} label="Work" />
-              <SidebarLink icon={Hash} label="Personal" />
-            </nav>
+        {/* ================= MOBILE VIEW ================= */}
+        <div className="md:hidden flex flex-col min-h-screen">
 
-            <button onClick={handleLogout} className="mt-auto flex items-center gap-3 px-4 py-3 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-2xl transition-all font-medium">
-              <LogOut size={20} />
-              <span>Sign Out</span>
-            </button>
-          </div>
-        </aside>
+          {/* MOBILE HEADER */}
+          <div className="flex items-center justify-between px-4 py-3 border-b border-white/10">
+            <Menu />
 
-        {/* --- MAIN CONTENT --- */}
-        <main className="flex-1 flex flex-col min-w-0 overflow-hidden">
-          {/* Top Header */}
-          <header className="h-20 bg-white/80 backdrop-blur-md border-b border-gray-100 flex items-center justify-between px-6 md:px-10 sticky top-0 z-40">
-            <button onClick={() => setSidebarOpen(true)} className="md:hidden p-2 text-gray-600"><Menu /></button>
-            
-            <div className="hidden md:flex items-center bg-gray-100 px-4 py-2 rounded-2xl w-96 group focus-within:bg-white focus-within:ring-2 focus-within:ring-indigo-500/20 transition-all">
-              <Search size={18} className="text-gray-400" />
-              <input type="text" placeholder="Search your tasks..." className="bg-transparent border-none outline-none ml-3 text-sm w-full text-black placeholder:text-gray-500" />
-            </div>
+            <h1 className="font-bold text-lg">TaskFlow</h1>
 
-            <div className="flex items-center gap-4">
-              <div className="text-right hidden sm:block">
-                <p className="text-sm font-bold text-black">{state.user?.name || 'User'}</p>
-              </div>
-              <div className="w-10 h-10 bg-gradient-to-tr from-indigo-500 to-violet-500 rounded-full border-2 border-white shadow-md" />
-            </div>
-          </header>
+            <div className="flex gap-4 items-center">
+              <button onClick={() => setMobileTab(mobileTab === 'tasks' ? 'chat' : 'tasks')}>
+                {mobileTab === 'tasks' ? <User /> : <CheckSquare />}
+              </button>
 
-          {/* Dashboard Area */}
-          <div className="flex-1 overflow-y-auto p-6 md:p-10">
-            <div className="max-w-5xl mx-auto">
-              
-              {/* Stats Card */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
-                <motion.div whileHover={{ y: -5 }} className="bg-white p-6 rounded-[2rem] shadow-sm border border-gray-100">
-                  <p className="text-sm font-bold text-gray-500 uppercase tracking-tight">Daily Progress</p>
-                  <div className="flex items-end justify-between mt-2">
-                    <h3 className="text-3xl font-black text-black">{progressPercentage}%</h3>
-                    <p className="text-xs font-bold text-indigo-600 mb-1">{completedTasks}/{totalTasks} Done</p>
-                  </div>
-                  <div className="w-full bg-gray-100 h-2 rounded-full mt-4 overflow-hidden">
-                    <motion.div initial={{ width: 0 }} animate={{ width: `${progressPercentage}%` }} className="h-full bg-indigo-600" />
-                  </div>
-                </motion.div>
-                {/* Yahan aap mazeed cards add kar sakte hain (Weekly, streaks etc) */}
-              </div>
-
-              <div className="flex flex-col lg:flex-row gap-8">
-                {/* Task Form Column */}
-                <div className="lg:w-1/3">
-                   <div className="sticky top-28">
-                     <h2 className="text-xl font-black text-black mb-4">Add Task</h2>
-                     <TaskForm onTaskCreated={handleTaskCreated} />
-                   </div>
-                </div>
-
-                {/* Task List Column */}
-                <div className="lg:w-2/3">
-                  <div className="flex items-center justify-between mb-6">
-                    <h2 className="text-2xl font-black text-black tracking-tight capitalize">{activeTab}</h2>
-                    <button className="p-2 bg-white border border-gray-200 rounded-xl hover:bg-gray-50 text-gray-600 transition-all">
-                      <Filter size={18} />
-                    </button>
-                  </div>
-
-                  <div className="space-y-4">
-                    {loading ? (
-                      <div className="flex flex-col items-center justify-center py-20 space-y-4">
-                        <div className="w-8 h-8 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin" />
-                        <p className="text-gray-400 font-medium">Fetching your tasks...</p>
-                      </div>
-                    ) : (
-                      <TaskList initialTasks={filteredTasks} onTasksUpdate={handleTasksUpdate} />
-                    )}
-                  </div>
-                </div>
-
-                {/* Chat Window Column - Added for Phase III */}
-                <div className="lg:w-1/3 mt-8 lg:mt-0 lg:pl-8">
-                  <div className="sticky top-28">
-                    <h2 className="text-xl font-black text-black mb-4">Chat Assistant</h2>
-                    <ChatWindow onTaskCreated={fetchTasks} />
-                  </div>
-                </div>
-              </div>
+              <button onClick={handleLogout} className="text-red-400">
+                <LogOut />
+              </button>
             </div>
           </div>
-        </main>
+
+          {/* MOBILE CONTENT */}
+          {mobileTab === 'tasks' && (
+            <div className="p-4 space-y-4">
+              <StatGrid stats={stats} />
+              <AddTaskBox newTask={newTask} setNewTask={setNewTask} addTask={addTask} />
+
+              <TaskList
+                tasks={tasks}
+                onToggleTask={toggleTask}
+                onDeleteTask={deleteTask}
+                onUpdateTask={() => {}}
+              />
+            </div>
+          )}
+
+          {mobileTab === 'chat' && (
+            <div className="flex-1">
+              <ChatWindow onTaskCreated={task => setTasks(prev => [task, ...prev])} />
+            </div>
+          )}
+        </div>
+
+        {/* ================= DESKTOP VIEW ================= */}
+        <div className="hidden md:flex min-h-screen">
+
+          {/* LEFT */}
+          <div className="flex-1 p-8 space-y-6">
+
+            {/* DESKTOP HEADER */}
+            <div className="flex justify-between items-center">
+              <h1 className="text-2xl font-bold">Dashboard</h1>
+
+              <div className="flex gap-6 items-center">
+                <Bell />
+                <User />
+                <button
+                  onClick={handleLogout}
+                  className="text-red-400 hover:text-red-500"
+                >
+                  <LogOut />
+                </button>
+              </div>
+            </div>
+
+            <StatGrid stats={stats} />
+
+            <AddTaskBox newTask={newTask} setNewTask={setNewTask} addTask={addTask} />
+
+            <div className="bg-white/5 rounded-2xl border border-white/10 p-4">
+              <TaskList
+                tasks={tasks}
+                onToggleTask={toggleTask}
+                onDeleteTask={deleteTask}
+                onUpdateTask={() => {}}
+              />
+            </div>
+          </div>
+
+          {/* RIGHT CHAT */}
+          <div className="w-96 border-l border-white/10 bg-white/5 p-4">
+            <ChatWindow onTaskCreated={task => setTasks(prev => [task, ...prev])} />
+          </div>
+        </div>
+
       </div>
     </ProtectedRoute>
   );
 };
 
-// Helper Component for Sidebar Links
-const SidebarLink = ({ icon: Icon, label, active = false, onClick, count }: any) => (
-  <button
-    onClick={onClick}
-    className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl transition-all group ${
-      active ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-100' : 'text-gray-500 hover:bg-gray-50 hover:text-black'
-    }`}
-  >
-    <div className="flex items-center gap-3 font-bold text-sm">
-      <Icon size={20} className={active ? 'text-white' : 'text-gray-400 group-hover:text-indigo-500'} />
-      <span>{label}</span>
-    </div>
-    {count !== undefined && (
-      <span className={`text-[10px] font-black px-2 py-0.5 rounded-lg ${active ? 'bg-white/20 text-white' : 'bg-gray-100 text-gray-500'}`}>
-        {count}
-      </span>
-    )}
-  </button>
+/* ================= COMPONENTS ================= */
+
+const StatGrid = ({ stats }: any) => (
+  <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+    <StatCard title="Total" value={stats.total} icon={<CheckSquare />} />
+    <StatCard title="Pending" value={stats.pending} icon={<Clock />} />
+    <StatCard title="Completed" value={stats.completed} icon={<CheckSquare />} />
+    <StatCard title="High Priority" value={stats.high} icon={<Flag />} />
+  </div>
 );
 
-const CheckCircleIcon = (props: any) => (
-  <svg {...props} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
-    <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-  </svg>
+const StatCard = ({ title, value, icon }: any) => (
+  <motion.div
+    whileHover={{ scale: 1.03 }}
+    className="bg-white/5 p-4 rounded-xl border border-white/10 flex justify-between items-center"
+  >
+    <div>
+      <p className="text-sm text-gray-400">{title}</p>
+      <p className="text-xl font-bold">{value}</p>
+    </div>
+    {icon}
+  </motion.div>
 );
+
+const AddTaskBox = ({ newTask, setNewTask, addTask }: any) => {
+  const [newTag, setNewTag] = useState('');
+
+  const addTag = () => {
+    if (newTag.trim() && !newTask.tags.includes(newTag.trim())) {
+      setNewTask({ ...newTask, tags: [...newTask.tags, newTag.trim()] });
+      setNewTag('');
+    }
+  };
+
+  const removeTag = (tagToRemove: string) => {
+    setNewTask({ 
+      ...newTask, 
+      tags: newTask.tags.filter((tag: string) => tag !== tagToRemove) 
+    });
+  };
+
+  return (
+    <div className="bg-white/5 p-4 rounded-xl border border-white/10 space-y-3">
+      <input
+        className="w-full p-3 rounded bg-black/30 border border-white/10"
+        placeholder="Task title"
+        value={newTask.title}
+        onChange={e => setNewTask({ ...newTask, title: e.target.value })}
+      />
+
+      <textarea
+        className="w-full p-3 rounded bg-black/30 border border-white/10"
+        placeholder="Description"
+        value={newTask.description}
+        onChange={e => setNewTask({ ...newTask, description: e.target.value })}
+      />
+
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <label className="block text-sm text-gray-400 mb-1">Priority</label>
+          <select
+            className="w-full p-2 rounded bg-black/30 border border-white/10"
+            value={newTask.priority}
+            onChange={e => setNewTask({ ...newTask, priority: e.target.value as 'low' | 'medium' | 'high' })}
+          >
+            <option value="low">Low</option>
+            <option value="medium">Medium</option>
+            <option value="high">High</option>
+          </select>
+        </div>
+
+        <div>
+          <label className="block text-sm text-gray-400 mb-1">Due Date</label>
+          <input
+            type="date"
+            className="w-full p-2 rounded bg-black/30 border border-white/10"
+            value={newTask.due_date}
+            onChange={e => setNewTask({ ...newTask, due_date: e.target.value })}
+          />
+        </div>
+      </div>
+
+      <div>
+        <label className="block text-sm text-gray-400 mb-1">Tags</label>
+        <div className="flex">
+          <input
+            type="text"
+            className="flex-1 p-2 rounded-l bg-black/30 border border-white/10"
+            placeholder="Add a tag..."
+            value={newTag}
+            onChange={e => setNewTag(e.target.value)}
+            onKeyDown={e => e.key === 'Enter' && (e.preventDefault(), addTag())}
+          />
+          <button
+            type="button"
+            onClick={addTag}
+            className="px-3 bg-indigo-600 rounded-r"
+          >
+            Add
+          </button>
+        </div>
+
+        {newTask.tags.length > 0 && (
+          <div className="mt-2 flex flex-wrap gap-2">
+            {newTask.tags.map((tag: string, index: number) => (
+              <div key={index} className="flex items-center bg-indigo-500/30 text-indigo-200 px-2 py-1 rounded-full text-sm">
+                {tag}
+                <button
+                  type="button"
+                  onClick={() => removeTag(tag)}
+                  className="ml-1 text-indigo-200 hover:text-white"
+                >
+                  ×
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <button
+        onClick={addTask}
+        className="w-full py-3 bg-gradient-to-r from-indigo-600 to-purple-700 rounded-lg flex justify-center items-center gap-2"
+      >
+        <Plus size={18} /> Add Task
+      </button>
+    </div>
+  );
+};
 
 export default TasksPage;

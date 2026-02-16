@@ -114,15 +114,42 @@ def process_todo_command(message: str, user_id: str, session: Session) -> str:
         task_patterns = [
             r'(?:create|add|make|new|bnana|banaya|karna|kar)\s+(?:a\s+)?(?:task|kaam|work|todo|to-do|item)\s+(?:called|named|to|for)?\s*(.+?)(?:\s+due|\s+by|\s+on|\s+at|$)',
             r'(?:create|add|make|new|bnana|banaya|karna|kar)\s+(?:a\s+)?(.+?)(?:\s+due|\s+by|\s+on|\s+at|$)',
-            r'(?:kaam|task|work)\s+(?:bnana|karna|kar)\s+(.+?)(?:\s+due|\s+by|\s+on|\s+at|$)'
+            r'(?:kaam|task|work)\s+(?:bnana|karna|kar)\s+(.+?)(?:\s+due|\s+by|\s+on|\s+at|$)',
+            r'(?:create|add|make|new|bnana|banaya|karna|kar)\s+(.+?)(?:\s+due|\s+by|\s+on|\s+at|$)',
+            r'(?:create|add|make|new|bnana|banaya|karna|kar)\s+(?:a\s+)?(?:task|kaam|work|todo|to-do|item)\s+(.+?)(?:\s+due|\s+by|\s+on|\s+at|$)'
         ]
 
         task_title = None
         for pattern in task_patterns:
-            task_match = re.search(pattern, message_lower)
+            task_match = re.search(pattern, message_lower, re.IGNORECASE)
             if task_match:
                 task_title = task_match.group(1).strip()
                 break
+
+        # If no task title found with patterns, try to extract it differently
+        if not task_title or task_title == "":
+            # Look for anything after common task creation words
+            words_after_creation = re.split(r'(?:create|add|make|bnana|banaya|karna|kar)\s+', message_lower, flags=re.IGNORECASE)
+            if len(words_after_creation) > 1:
+                # Take the last part after the creation word
+                potential_task = words_after_creation[-1].strip()
+                # Remove common words that might not be part of the task
+                potential_task = re.sub(r'^(a\s+|the\s+|an\s+)', '', potential_task)
+                if potential_task and len(potential_task) > 0:
+                    task_title = potential_task
+
+        # If still no title, try to extract from the original message
+        if not task_title or task_title == "":
+            # Look for content after "create task" or "kaam bnana" in original message
+            original_lower = original_msg.lower()
+            for phrase in ["create task", "add task", "make task", "bnana kaam", "karna kaam", "kaam bnana"]:
+                if phrase in original_lower:
+                    idx = original_lower.find(phrase)
+                    if idx != -1:
+                        potential_task = original_lower[idx + len(phrase):].strip()
+                        if potential_task:
+                            task_title = potential_task
+                            break
 
         if task_title and task_title != "":
             # Clean up the extracted task title
@@ -150,6 +177,13 @@ def process_todo_command(message: str, user_id: str, session: Session) -> str:
                 if not task_title or not user_id:
                     return f"Cannot create task: Missing required information. Title: '{task_title}', User ID: '{user_id}'"
 
+                # Validate user_id is a proper UUID
+                try:
+                    import uuid
+                    uuid.UUID(user_id)
+                except ValueError:
+                    return f"Invalid user ID format: '{user_id}'. Please log in again."
+
                 # Use the TaskModel imported at the beginning of the function
                 db_task = TaskModel(
                     title=task_title,
@@ -174,6 +208,9 @@ def process_todo_command(message: str, user_id: str, session: Session) -> str:
                 session.rollback()
                 print(f"Database error creating task: {str(db_error)}")
                 print(f"Task details - Title: '{task_title}', User ID: '{user_id}', Due date: {due_date}")
+                print(f"Error type: {type(db_error)}")
+                import traceback
+                traceback.print_exc()
                 return f"Sorry, I encountered an error creating the task '{task_title}'. Please try again."
 
         # Check for due date patterns without specific task

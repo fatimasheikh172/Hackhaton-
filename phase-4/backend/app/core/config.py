@@ -24,6 +24,12 @@ class Settings(BaseSettings):
     VERSION: str = "0.1.0"
     API_V1_STR: str = "/api/v1"
 
+    # Gemini API key for AI features
+    GEMINI_API_KEY: str = ""
+
+    # Frontend API URL (may be set by frontend environment)
+    NEXT_PUBLIC_API_URL: str = "http://localhost:8000/api/v1"
+
     class Config:
         env_file = ".env"
 

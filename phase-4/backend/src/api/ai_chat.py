@@ -25,6 +25,7 @@ async def ai_chat_endpoint(
 ):
     """
     AI-powered chat endpoint that uses MCP tools to interact with todo functionality
+    Falls back to rule-based processing if AI services are unavailable.
     """
     try:
         # Create the AI agent instance
@@ -35,8 +36,26 @@ async def ai_chat_endpoint(
 
         return AIChatResponse(response=response)
     except Exception as e:
+        import traceback
         print(f"Error processing AI chat message: {e}")
-        raise HTTPException(status_code=500, detail="Error processing AI chat message")
+        print(f"Error type: {type(e)}")
+        traceback.print_exc()
+        
+        # Import the rule-based processor as fallback
+        from app.api.v1.chat.routes import process_todo_command
+        
+        try:
+            # Fallback to rule-based processing
+            fallback_response = process_todo_command(request.message, current_user_id, session)
+            return AIChatResponse(response=fallback_response)
+        except Exception as fallback_error:
+            print(f"Fallback processing also failed: {fallback_error}")
+            # Return a helpful error message to the user instead of a 500 error
+            return AIChatResponse(
+                response="I'm currently experiencing technical difficulties with my AI features. " +
+                         "However, I can still help you with basic task management. " +
+                         "Please try rephrasing your request or contact support if problems persist."
+            )
 
 
 @router.get("/", response_model=AIChatResponse)

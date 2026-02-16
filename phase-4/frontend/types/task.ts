@@ -8,6 +8,7 @@ export interface Task {
   user_id: string;
   created_at: string; // ISO string format
   updated_at: string; // ISO string format
+  tags?: string[]; // Optional array of tags
 }
 
 export interface TaskListResponse {

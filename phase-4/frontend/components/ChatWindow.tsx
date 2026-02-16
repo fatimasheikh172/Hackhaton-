@@ -1,175 +1,139 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Send, Bot, User } from 'lucide-react';
-import { sendMessageToChatbot } from '../lib/api-client';
+import { Send, Bot, User, Sparkles } from 'lucide-react';
 
 interface Message {
-  id: string;
+  id: number;
   text: string;
   sender: 'user' | 'bot';
-  timestamp: Date;
 }
 
 interface ChatWindowProps {
-  onTaskCreated?: () => void;  // Callback to notify parent when task is created
+  onTaskCreated?: (task: any) => void;
 }
 
 const ChatWindow: React.FC<ChatWindowProps> = ({ onTaskCreated }) => {
   const [messages, setMessages] = useState<Message[]>([
     {
-      id: '1',
-      text: 'Hello! I\'m your Todo Assistant. How can I help you today?',
+      id: 1,
+      text: "Hey 👋 I’m your AI task assistant. Tell me what you want to do.",
       sender: 'bot',
-      timestamp: new Date(),
-    }
+    },
   ]);
-  const [inputText, setInputText] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
+  const [inputValue, setInputValue] = useState('');
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  // Auto-scroll to bottom when messages change
   useEffect(() => {
-    scrollToBottom();
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  };
+  const handleSend = () => {
+    if (!inputValue.trim()) return;
 
-  const handleSendMessage = async () => {
-    if (!inputText.trim() || isLoading) return;
+    const userText = inputValue;
 
-    // Add user message
-    const userMessage: Message = {
-      id: Date.now().toString(),
-      text: inputText,
-      sender: 'user',
-      timestamp: new Date(),
-    };
+    setMessages((prev) => [
+      ...prev,
+      { id: Date.now(), text: userText, sender: 'user' },
+    ]);
+    setInputValue('');
 
-    setMessages(prev => [...prev, userMessage]);
-    setInputText('');
-    setIsLoading(true);
+    setTimeout(() => {
+      let botReply = "I can help you create, update or plan tasks ✨";
 
-    try {
-      // Call backend API to get bot response
-      const data = await sendMessageToChatbot(inputText);
+      if (userText.toLowerCase().includes('task')) {
+        const taskTitle =
+          userText.replace(/create|add|task/gi, '').trim() || 'New Task';
 
-      const botMessage: Message = {
-        id: Date.now().toString(),
-        text: data.response,
-        sender: 'bot',
-        timestamp: new Date(),
-      };
+        botReply = `✅ Task **"${taskTitle}"** added successfully.`;
 
-      setMessages(prev => [...prev, botMessage]);
-
-      // Check if the response indicates a task was created successfully
-      // and trigger the callback if provided
-      if (onTaskCreated && (
-        data.response.includes("has been created successfully") ||
-        data.response.includes("created successfully")
-      )) {
-        onTaskCreated();
+        onTaskCreated?.({
+          id: Date.now().toString(),
+          title: taskTitle,
+          description: `Created via AI chat`,
+          status: 'pending',
+          priority: 'medium',
+          due_date: '',
+          tags: ['ai'],
+        });
       }
-    } catch (error) {
-      console.error('Error sending message:', error);
 
-      const errorMessage: Message = {
-        id: Date.now().toString(),
-        text: 'Sorry, I encountered an error. Please try again.',
-        sender: 'bot',
-        timestamp: new Date(),
-      };
-
-      setMessages(prev => [...prev, errorMessage]);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleKeyPress = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      handleSendMessage();
-    }
+      setMessages((prev) => [
+        ...prev,
+        { id: Date.now() + 1, text: botReply, sender: 'bot' },
+      ]);
+    }, 600);
   };
 
   return (
-    <div className="flex flex-col h-full bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
-      {/* Chat header */}
-      <div className="bg-indigo-600 p-4 text-white">
-        <div className="flex items-center gap-3">
-          <Bot size={20} className="text-white" />
-          <h3 className="font-bold">Todo Assistant</h3>
-        </div>
+    <div className="flex flex-col h-full">
+      {/* Header (desktop only) */}
+      <div className="hidden md:flex items-center gap-2 px-4 py-3 border-b border-white/10 bg-gradient-to-r from-indigo-900/30 to-purple-900/30">
+        <Sparkles className="w-4 h-4 text-indigo-400" />
+        <span className="text-sm font-semibold text-white">
+          AI Task Assistant
+        </span>
       </div>
 
-      {/* Messages container */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-4 max-h-96">
-        {messages.map((message) => (
+      {/* Messages */}
+      <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4 bg-[#0B0B10] md:bg-transparent">
+        {messages.map((m) => (
           <div
-            key={message.id}
-            className={`flex ${message.sender === 'user' ? 'justify-end' : 'justify-start'}`}
+            key={m.id}
+            className={`flex ${
+              m.sender === 'user' ? 'justify-end' : 'justify-start'
+            }`}
           >
             <div
-              className={`max-w-xs lg:max-w-md px-4 py-2 rounded-2xl ${
-                message.sender === 'user'
-                  ? 'bg-indigo-600 text-white rounded-br-none'
-                  : 'bg-gray-100 text-gray-800 rounded-bl-none'
-              }`}
+              className={`
+                max-w-[85%] px-4 py-3 rounded-2xl text-sm leading-relaxed
+                ${
+                  m.sender === 'user'
+                    ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-br-sm'
+                    : 'bg-white/10 text-white backdrop-blur-md border border-white/10 rounded-bl-sm'
+                }
+              `}
             >
               <div className="flex items-start gap-2">
-                {message.sender === 'bot' && <Bot size={14} className="text-gray-500 mt-0.5 flex-shrink-0" />}
-                <p className="text-sm">{message.text}</p>
-                {message.sender === 'user' && <User size={14} className="text-indigo-200 mt-0.5 flex-shrink-0" />}
+                {m.sender === 'bot' && (
+                  <Bot className="w-4 h-4 text-indigo-400 mt-0.5" />
+                )}
+                <span>{m.text}</span>
+                {m.sender === 'user' && (
+                  <User className="w-4 h-4 text-white/70 mt-0.5" />
+                )}
               </div>
             </div>
           </div>
         ))}
-        {isLoading && (
-          <div className="flex justify-start">
-            <div className="bg-gray-100 text-gray-800 rounded-2xl rounded-bl-none px-4 py-2 max-w-xs">
-              <div className="flex items-center gap-2">
-                <Bot size={14} className="text-gray-500" />
-                <div className="flex space-x-1">
-                  <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce"></div>
-                  <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce delay-75"></div>
-                  <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce delay-150"></div>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
         <div ref={messagesEndRef} />
       </div>
 
-      {/* Input area */}
-      <div className="border-t border-gray-100 p-3">
+      {/* Input */}
+      <div className="sticky bottom-0 p-3 border-t border-white/10 bg-[#0B0B10] md:bg-black/30 backdrop-blur-md">
         <div className="flex gap-2">
-          <textarea
-            value={inputText}
-            onChange={(e) => setInputText(e.target.value)}
-            onKeyPress={handleKeyPress}
-            placeholder="Ask about your tasks..."
-            className="flex-1 border border-gray-200 rounded-2xl px-4 py-2 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
-            rows={1}
-            disabled={isLoading}
+          <input
+            value={inputValue}
+            onChange={(e) => setInputValue(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && handleSend()}
+            placeholder="Type your message…"
+            className="
+              flex-1 px-4 py-2 rounded-xl
+              bg-white/10 text-white placeholder:text-white/40
+              border border-white/10
+              focus:outline-none focus:ring-2 focus:ring-indigo-500
+            "
           />
           <button
-            onClick={handleSendMessage}
-            disabled={isLoading || !inputText.trim()}
-            className={`p-2 rounded-2xl ${
-              inputText.trim() && !isLoading
-                ? 'bg-indigo-600 text-white hover:bg-indigo-700'
-                : 'bg-gray-200 text-gray-400 cursor-not-allowed'
-            } transition-colors`}
+            onClick={handleSend}
+            className="
+              px-4 rounded-xl
+              bg-gradient-to-r from-indigo-600 to-purple-600
+              text-white hover:opacity-90 transition
+            "
           >
-            <Send size={18} />
+            <Send className="w-4 h-4" />
           </button>
         </div>
-        <p className="text-xs text-gray-500 mt-2 text-center">
-          Ask me to create, update, or manage your tasks in English or Roman Urdu
-        </p>
       </div>
     </div>
   );

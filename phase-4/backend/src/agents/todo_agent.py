@@ -36,6 +36,7 @@ class TodoAgent:
             When creating tasks, if the user_id is needed but not provided, use the user_id from the context: {user_id}.
             When getting tasks, use the user_id from the context: {user_id} to filter tasks for this specific user.
             If the user asks for general help or just chats, respond normally without using tools.
+            When creating tasks, make sure to extract a clear and concise task title from the user's request.
             """
         }
 

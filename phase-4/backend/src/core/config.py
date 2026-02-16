@@ -25,6 +25,9 @@ class Settings(BaseSettings):
     # Gemini API settings
     GEMINI_API_KEY: str = ""
 
+    # Frontend API URL (may be set by frontend environment)
+    NEXT_PUBLIC_API_URL: str = "http://localhost:8000/api/v1"
+
     class Config:
         env_file = ".env"
 

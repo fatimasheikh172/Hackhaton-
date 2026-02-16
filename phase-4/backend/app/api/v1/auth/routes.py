@@ -119,7 +119,9 @@ def login(user_login: UserLogin, session: Session = Depends(get_session)):
 
         return {
             "access_token": access_token,
-            "token_type": "bearer"
+            "token_type": "bearer",
+            "user_id": str(user.id),
+            "email": user.email
         }
     except HTTPException:
         raise
